@@ -38,6 +38,16 @@ def svc():
 def guard():
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
         verify_csrf()
+        s = svc()
+        # No Vercel o disco é somente leitura e cada requisição pode cair numa instância diferente:
+        # sem Google Sheets configurado, "salvar" não persistiria nada. Melhor recusar do que fingir.
+        if s.settings.on_vercel and s.store.kind == "local" and request.endpoint not in ("admin.login", "admin.logout"):
+            msg = ("As alterações NÃO foram salvas: o Google Sheets não está conectado neste deploy. "
+                   + (s.init_error or "Cadastre as variáveis do Google no Vercel e faça um novo deploy (veja a Visão geral)."))
+            if request.path.startswith("/admin/api/"):
+                return jsonify(error=msg), 503
+            flash(msg, "error")
+            return redirect(request.referrer or url_for("admin.dashboard"))
 
 
 @bp.after_request
@@ -84,6 +94,7 @@ def render(template: str, **ctx: Any):
     ctx.setdefault("groups", GROUP_BY_ID)
     ctx.setdefault("store_kind", svc().store.kind)
     ctx.setdefault("media_kind", svc().media.kind)
+    ctx.setdefault("on_vercel", svc().settings.on_vercel)
     return render_template(template, **ctx)
 
 
@@ -152,7 +163,11 @@ def dashboard():
         info["drive"] = s.media.info()
     except Exception as exc:  # noqa: BLE001
         info["drive_error"] = friendly(exc)
-    return render("admin/dashboard.html", info=info, init_error=s.init_error,
+    cfg = s.settings
+    missing_env = [n for n, ok in (("SPREADSHEET_ID", cfg.spreadsheet_id), ("DRIVE_FOLDER_ID", cfg.drive_folder_id)) if not ok]
+    if not cfg.google_configured:
+        missing_env.append("GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET + GOOGLE_REFRESH_TOKEN (ou GOOGLE_SERVICE_ACCOUNT_JSON)")
+    return render("admin/dashboard.html", info=info, init_error=s.init_error, missing_env=missing_env,
                   auth_mode=auth_mode(s.settings), settings=s.settings, tabs=ALL_TABS)
 
 
