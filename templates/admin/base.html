@@ -68,6 +68,11 @@
       <span class="font-display text-sm font-bold tracking-widest">PAINEL</span>
     </header>
     <main class="mx-auto w-full max-w-4xl px-5 py-8 md:px-10 md:py-10">
+      {% if store_kind == 'local' and on_vercel %}
+      <a href="{{ url_for('admin.dashboard') }}" role="alert" class="mb-6 block rounded-lg border border-destructive/60 bg-destructive/15 px-4 py-3 text-sm font-medium">
+        Atenção: o Google Sheets não está conectado. Nada do que você editar será salvo. Clique para ver o que falta.
+      </a>
+      {% endif %}
       {% with messages = get_flashed_messages(with_categories=true) %}
       {% for cat, msg in messages %}
       <div role="{{ 'alert' if cat == 'error' else 'status' }}" class="mb-6 flex items-start gap-3 rounded-lg border px-4 py-3 text-sm {{ 'border-destructive/50 bg-destructive/10 text-foreground' if cat == 'error' else 'border-electric/40 bg-electric/10 text-foreground' }}">
