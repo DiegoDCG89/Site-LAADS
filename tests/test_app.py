@@ -389,3 +389,19 @@ def test_long_legal_text_survives_sheets_roundtrip():
     assert "Parágrafo de teste" in c.get("/privacidade").get_data(as_text=True)
     stored = app.fake.sheets["config"]["grid"]
     assert any(len(row) > 1 and len(row[1]) > 10000 for row in stored)
+
+
+def test_vercel_without_google_refuses_to_pretend_saving():
+    app = make_app("memory", on_vercel=True)
+    c = app.test_client()
+    token = login(c)
+    before = app.extensions["laads"].store.fetch(["config"])["config"]
+    form = {"_csrf": token, "hero_line1": "NÃO DEVE SALVAR", "hero_chip": "x", "hero_cta1_link": "#a",
+            "hero_cta2_link": "#b", "hero_image": ""}
+    r = c.post("/admin/c/hero", data=form, follow_redirects=True)
+    assert b"N\xc3\x83O foram salvas" in r.data
+    assert app.extensions["laads"].store.fetch(["config"])["config"] == before
+    api = c.post("/admin/api/eventos/ordem", json={"ids": []}, headers={"X-CSRF-Token": token})
+    assert api.status_code == 503
+    dash = c.get("/admin/").get_data(as_text=True)
+    assert "SPREADSHEET_ID" in dash and "GOOGLE_REFRESH_TOKEN" in dash
