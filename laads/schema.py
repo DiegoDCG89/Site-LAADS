@@ -327,6 +327,7 @@ INBOXES: tuple[Collection, ...] = (
             F("data_hora", "Recebido em"),
             F("nome", "Nome"),
             F("periodo", "Período"),
+            F("ra", "RA"),
             F("telefone", "Telefone"),
             F("email", "E-mail"),
             F("squad", "Squad"),
