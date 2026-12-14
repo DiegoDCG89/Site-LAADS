@@ -165,8 +165,10 @@ def dashboard():
         info["drive_error"] = friendly(exc)
     cfg = s.settings
     missing_env = [n for n, ok in (("SPREADSHEET_ID", cfg.spreadsheet_id), ("DRIVE_FOLDER_ID", cfg.drive_folder_id)) if not ok]
-    if not cfg.google_configured:
-        missing_env.append("GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET + GOOGLE_REFRESH_TOKEN (ou GOOGLE_SERVICE_ACCOUNT_JSON)")
+    if not cfg.google_service_account_json:
+        missing_env += [n for n, ok in (("GOOGLE_CLIENT_ID", cfg.google_client_id),
+                                        ("GOOGLE_CLIENT_SECRET", cfg.google_client_secret),
+                                        ("GOOGLE_REFRESH_TOKEN", cfg.google_refresh_token)) if not ok]
     return render("admin/dashboard.html", info=info, init_error=s.init_error, missing_env=missing_env,
                   auth_mode=auth_mode(s.settings), settings=s.settings, tabs=ALL_TABS)
 
