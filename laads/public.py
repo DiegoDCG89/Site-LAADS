@@ -14,6 +14,7 @@ from .security import client_ip, is_admin, rate_limited
 log = logging.getLogger(__name__)
 bp = Blueprint("public", __name__)
 
+RA_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-]{3,19}$")
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s.]{2,}$")
 
 
@@ -153,11 +154,14 @@ def inscricao():
         return _respond(False, "faca-parte", "inscricao", {"_": "Muitas tentativas. Aguarde alguns minutos."}, 429)
 
     nome, periodo = _field("nome", 100), _field("periodo", 20)
+    ra = _field("ra", 20).replace(" ", "")
     telefone, email = _field("telefone", 30), _field("email", 120).lower()
     squad, mensagem = _field("squad", 60), _field("mensagem", 1000)
     errors: dict[str, str] = {}
     if len(nome) < 2:
         errors["nome"] = "Informe seu nome."
+    if not RA_RE.match(ra):
+        errors["ra"] = "Informe seu RA (4 a 20 letras ou números)."
     if not periodo:
         errors["periodo"] = "Informe seu período."
     if not 8 <= len(re.sub(r"\D", "", telefone)) <= 15:
@@ -170,7 +174,7 @@ def inscricao():
     if errors:
         return _respond(False, "faca-parte", "inscricao", errors, 400)
     return _save("inscricoes", {
-        "data_hora": now_str(), "nome": nome, "periodo": periodo, "telefone": telefone,
+        "data_hora": now_str(), "nome": nome, "ra": ra, "periodo": periodo, "telefone": telefone,
         "email": email, "squad": squad, "mensagem": mensagem, "status": "novo",
     }, "faca-parte", "inscricao")
 
