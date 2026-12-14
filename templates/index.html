@@ -229,7 +229,8 @@
 
       {% call form_card(url_for('public.inscricao'), cfg.fp_form_eyebrow, cfg.fp_form_title, cfg.fp_form_button, cfg.fp_success, sent == 'inscricao') %}
         <div class="grid gap-4 sm:grid-cols-2">
-          {% call field("nome") %}<input required name="nome" class="field" placeholder="Seu nome completo" maxlength="100" autocomplete="name">{% endcall %}
+          <div class="sm:col-span-2">{% call field("nome") %}<input required name="nome" class="field" placeholder="Seu nome completo" maxlength="100" autocomplete="name">{% endcall %}</div>
+          {% call field("RA (registro acadêmico)") %}<input required name="ra" class="field" placeholder="Ex: 123456" maxlength="20" autocomplete="off" autocapitalize="characters">{% endcall %}
           {% call field("período") %}<input required name="periodo" class="field" placeholder="Ex: 3" maxlength="20" inputmode="numeric">{% endcall %}
           {% call field("telefone") %}<input required name="telefone" type="tel" class="field" placeholder="(00) 0 0000-0000" maxlength="30" autocomplete="tel">{% endcall %}
           {% call field("email") %}<input required name="email" type="email" class="field" placeholder="voce@exemplo.com" maxlength="120" autocomplete="email">{% endcall %}
