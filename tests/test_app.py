@@ -115,7 +115,7 @@ def test_robots_and_404(app):
 
 # --------------------------------------------------------------------------- formulários
 
-FORM = {"nome": "Ana Souza", "periodo": "3", "telefone": "(11) 91234-5678", "email": "ana@exemplo.com",
+FORM = {"nome": "Ana Souza", "ra": "123456", "periodo": "3", "telefone": "(11) 91234-5678", "email": "ana@exemplo.com",
         "squad": "Back-end", "mensagem": "Oi!"}
 
 
@@ -124,15 +124,15 @@ def test_inscricao_ok_and_saved(app):
     r = c.post("/api/inscricao", data=FORM, headers={"X-Requested-With": "fetch"})
     assert r.get_json()["ok"] is True
     rows = app.extensions["laads"].store.fetch(["inscricoes"])["inscricoes"]
-    assert len(rows) == 1 and rows[0]["nome"] == "Ana Souza" and rows[0]["status"] == "novo"
+    assert len(rows) == 1 and rows[0]["nome"] == "Ana Souza" and rows[0]["ra"] == "123456" and rows[0]["status"] == "novo"
 
 
 def test_inscricao_validation(app):
     c = app.test_client()
-    bad = {**FORM, "email": "x", "telefone": "12", "squad": "Inexistente", "nome": ""}
+    bad = {**FORM, "email": "x", "telefone": "12", "squad": "Inexistente", "nome": "", "ra": "1"}
     r = c.post("/api/inscricao", data=bad, headers={"X-Requested-With": "fetch"})
     assert r.status_code == 400
-    assert set(r.get_json()["errors"]) == {"nome", "telefone", "email", "squad"}
+    assert set(r.get_json()["errors"]) == {"nome", "ra", "telefone", "email", "squad"}
     assert app.extensions["laads"].store.fetch(["inscricoes"])["inscricoes"] == []
 
 
@@ -405,3 +405,15 @@ def test_vercel_without_google_refuses_to_pretend_saving():
     assert api.status_code == 503
     dash = c.get("/admin/").get_data(as_text=True)
     assert "SPREADSHEET_ID" in dash and "GOOGLE_REFRESH_TOKEN" in dash
+
+
+def test_existing_sheet_without_ra_column_gets_it_automatically():
+    app = make_app("sheets")
+    store = app.extensions["laads"].store
+    initialize(store)
+    grid = app.fake.sheets["inscricoes"]["grid"]
+    grid[0] = [h for h in grid[0] if h != "ra"]  # planilha antiga, criada antes do campo RA
+    r = app.test_client().post("/api/inscricao", data=FORM, headers={"X-Requested-With": "fetch"})
+    assert r.get_json()["ok"] is True
+    assert "ra" in app.fake.sheets["inscricoes"]["grid"][0]
+    assert store.fetch(["inscricoes"])["inscricoes"][-1]["ra"] == "123456"
